@@ -1,0 +1,791 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/*
+ * LOG POSE design tokens.
+ *
+ * One dark navy-teal system: a deep base, three raised surface steps and a
+ * single brand accent. Semantic colours (verified / unverified / demo /
+ * warning) are fixed here so a verified Safe Haven and an unverified
+ * OpenStreetMap place can never accidentally be styled the same way.
+ */
+
+:root {
+    --background: #07080c;
+    --foreground: #f4f4f5;
+    --surface-1: #0d0f15;
+    --surface-2: #14171f;
+    --surface-3: #1c2029;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.16);
+    /* Brand: the compass needle. */
+    --brand: #2dd4bf;
+    --brand-dim: #0d9488;
+    --brand-glow: rgba(45, 212, 191, 0.18);
+    /* Verified Safe Haven vs unverified OSM place: never the same hue. */
+    --verified: #2dd4bf;
+    --unverified: #94a3b8;
+    --caution: #fbbf24;
+    --danger: #fb7185;
+}
+
+html[data-theme="light"] {
+    --background: #f4f7f5;
+    --foreground: #17211f;
+    --surface-1: #ffffff;
+    --surface-2: #eef4f1;
+    --surface-3: #dce8e3;
+    --hairline: rgba(23, 33, 31, 0.12);
+    --hairline-strong: rgba(23, 33, 31, 0.22);
+    --brand: #0f766e;
+    --brand-dim: #115e59;
+    --brand-glow: rgba(15, 118, 110, 0.14);
+    --verified: #0f766e;
+    --unverified: #64748b;
+    --caution: #b45309;
+    --danger: #be123c;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+}
+
+body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-width: 320px;
+}
+
+.lp-theme-moon {
+    display: none;
+}
+
+html[data-theme="light"] .lp-theme-sun {
+    display: none;
+}
+
+html[data-theme="light"] .lp-theme-moon {
+    display: inline;
+}
+
+html[data-theme="light"] body {
+    color-scheme: light;
+}
+
+
+/* Ambient aurora behind the app shell. Purely decorative. */
+
+.lp-ambient {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 28rem), var(--background);
+}
+
+.lp-ambient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(60rem 32rem at 12% -8%, rgba(45, 212, 191, 0.1), transparent 60%), radial-gradient(48rem 28rem at 92% 4%, rgba(99, 102, 241, 0.09), transparent 62%);
+}
+
+.lp-ambient::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.28;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: linear-gradient(to bottom, black, transparent 72%);
+}
+
+html[data-theme="light"] .lp-ambient::before {
+    background: radial-gradient(60rem 32rem at 12% -8%, rgba(20, 184, 166, 0.13), transparent 60%), radial-gradient(48rem 28rem at 92% 4%, rgba(14, 116, 144, 0.08), transparent 62%);
+}
+
+
+/* Raised card with a soft top highlight, the default container everywhere. */
+
+.lp-card {
+    border: 1px solid var(--hairline);
+    border-radius: 1.25rem;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 52%), var(--surface-1);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14);
+}
+
+.lp-card-interactive {
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.lp-card-interactive:hover {
+    border-color: var(--hairline-strong);
+    transform: translateY(-3px);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.2);
+}
+
+.lp-glass {
+    border: 1px solid var(--hairline);
+    background: rgba(13, 15, 21, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme="light"] .lp-glass {
+    background: rgba(255, 255, 255, 0.86);
+}
+
+
+/* Brand gradient text, used sparingly for the wordmark and hero. */
+
+.lp-gradient-text {
+    background: linear-gradient(100deg, #ffffff 10%, var(--brand) 55%, #7dd3fc 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.lp-focus:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+@keyframes lp-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.lp-fade-up {
+    animation: lp-fade-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes lp-sheet-in {
+    from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.lp-sheet-in {
+    animation: lp-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes lp-pulse-ring {
+    0% {
+        opacity: 0.55;
+        transform: scale(0.9);
+    }
+    70% {
+        opacity: 0;
+        transform: scale(1.9);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.9);
+    }
+}
+
+.lp-pulse-ring::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: lp-pulse-ring 2.4s ease-out infinite;
+}
+
+@keyframes lp-shimmer {
+    from {
+        background-position: -160% 0;
+    }
+    to {
+        background-position: 160% 0;
+    }
+}
+
+
+/* Loading placeholder. Never used to stand in for real data values. */
+
+.lp-skeleton {
+    background: linear-gradient( 90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+    background-size: 220% 100%;
+    animation: lp-shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-fade-up,
+    .lp-sheet-in,
+    .lp-skeleton,
+    .lp-pulse-ring::after {
+        animation: none;
+    }
+    .lp-card-interactive:hover {
+        transform: none;
+    }
+}
+
+
+/* Scrollbars inside panels, so the dark UI stays dark. */
+
+.lp-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+}
+
+.lp-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.lp-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: var(--surface-3);
+}
+
+.lp-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.leaflet-container {
+    font-family: inherit;
+    background: var(--surface-2);
+}
+
+
+/*
+ * Dark basemap without changing tile provider: invert the standard OSM raster
+ * tiles and rotate the hue back so greens and blues stay recognisable. Route
+ * polylines and markers are separate overlays, so they keep their true colour.
+ */
+
+.lp-dark-tiles {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.65);
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--foreground);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.leaflet-popup-tip {
+    background: var(--surface-2);
+}
+
+.leaflet-control-zoom a {
+    background: var(--surface-2) !important;
+    color: var(--foreground) !important;
+    border-color: var(--hairline) !important;
+}
+
+.leaflet-control-zoom a:hover {
+    background: var(--surface-3) !important;
+}
+
+.leaflet-control-attribution {
+    background: rgba(7, 8, 12, 0.75) !important;
+    color: #71717a !important;
+}
+
+.leaflet-control-attribution a {
+    color: #a1a1aa !important;
+}
+
+html[data-theme="light"] .lp-dark-tiles {
+    filter: none;
+}
+
+html[data-theme="light"] .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.82) !important;
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .leaflet-control-attribution a {
+    color: #475569 !important;
+}
+
+html[data-theme="light"] .text-white,
+html[data-theme="light"] .text-zinc-100,
+html[data-theme="light"] .text-zinc-200 {
+    color: #17211f;
+}
+
+html[data-theme="light"] .text-zinc-300,
+html[data-theme="light"] .text-zinc-400 {
+    color: #475b56;
+}
+
+html[data-theme="light"] .text-zinc-500,
+html[data-theme="light"] .text-zinc-600 {
+    color: #647b74;
+}
+
+html[data-theme="light"] .bg-zinc-900,
+html[data-theme="light"] .bg-zinc-950 {
+    background-color: var(--surface-2);
+}
+
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/15,
+html[data-theme="light"] .border-white\/20 {
+    border-color: var(--hairline);
+}
+
+html[data-theme="light"] .bg-white\/5,
+html[data-theme="light"] .bg-white\/\[0\.03\],
+html[data-theme="light"] .bg-white\/\[0\.07\] {
+    background-color: rgba(15, 118, 110, 0.06);
+}
+
+
+/* Keep the existing component classes readable when their dark-mode pastel
+ * colors are used on the light surfaces above. */
+
+html[data-theme="light"] [class*="text-teal-"] {
+    color: #0f766e;
+}
+
+html[data-theme="light"] [class*="text-emerald-"] {
+    color: #047857;
+}
+
+html[data-theme="light"] [class*="text-sky-"] {
+    color: #0369a1;
+}
+
+html[data-theme="light"] [class*="text-amber-"] {
+    color: #92400e;
+}
+
+html[data-theme="light"] [class*="text-rose-"] {
+    color: #be123c;
+}
+
+html[data-theme="light"] [class*="text-slate-"] {
+    color: #475569;
+}
+
+html[data-theme="light"] [class*="text-red-"] {
+    color: #b91c1c;
+}
+
+html[data-theme="light"] [class*="bg-black\/"],
+html[data-theme="light"] [class*="bg-zinc-900"],
+html[data-theme="light"] [class*="bg-zinc-950"] {
+    background-color: var(--surface-2);
+}
+
+html[data-theme="light"] [class*="border-white\/"],
+html[data-theme="light"] [class*="border-zinc-"],
+html[data-theme="light"] [class*="border-slate-"] {
+    border-color: var(--hairline);
+}
+
+html[data-theme="light"] [class*="bg-white\/"],
+html[data-theme="light"] [class*="bg-zinc-500\/"],
+html[data-theme="light"] [class*="bg-slate-400\/"],
+html[data-theme="light"] [class*="bg-teal-400\/"],
+html[data-theme="light"] [class*="bg-emerald-400\/"],
+html[data-theme="light"] [class*="bg-sky-400\/"],
+html[data-theme="light"] [class*="bg-amber-400\/"],
+html[data-theme="light"] [class*="bg-rose-400\/"],
+html[data-theme="light"] [class*="bg-rose-500\/"],
+html[data-theme="light"] [class*="bg-teal-500\/"],
+html[data-theme="light"] [class*="bg-amber-500\/"] {
+    background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+html[data-theme="light"] [class*="bg-gradient-to-"] {
+    --tw-gradient-from: #d8f3ed;
+    --tw-gradient-to: #edf8f5;
+}
+
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select {
+    color: var(--foreground);
+    background-color: var(--surface-1);
+    border-color: var(--hairline-strong);
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+    color: #71857f;
+}
+
+html[data-theme="light"] .leaflet-popup-content-wrapper,
+html[data-theme="light"] .leaflet-popup-tip {
+    box-shadow: 0 12px 32px rgba(23, 33, 31, 0.16);
+}
+
+.lp-page-shell {
+    position: relative;
+    z-index: 1;
+}
+
+.lp-page-shell> :not(.lp-home-scene) {
+    position: relative;
+    z-index: 1;
+}
+
+.lp-home-scene {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    perspective: 900px;
+    opacity: 0.9;
+}
+
+.lp-home-scene::before {
+    content: "";
+    position: absolute;
+    top: 7rem;
+    left: 50%;
+    width: 22rem;
+    height: 22rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--brand-glow), transparent 66%);
+    transform: translateX(-50%);
+    filter: blur(8px);
+    animation: lp-home-breathe 7s ease-in-out infinite;
+}
+
+.lp-home-terrain {
+    position: absolute;
+    left: -15%;
+    right: -15%;
+    bottom: -16rem;
+    height: 38rem;
+    transform: rotateX(63deg) rotateZ(-4deg) translateZ(-3rem);
+    transform-origin: center bottom;
+    background: linear-gradient(118deg, transparent 0 46%, rgba(45, 212, 191, 0.22) 46.2% 46.45%, transparent 46.7%), linear-gradient(42deg, transparent 0 61%, rgba(125, 211, 252, 0.18) 61.2% 61.45%, transparent 61.7%), radial-gradient(ellipse at 50% 42%, rgba(45, 212, 191, 0.1), transparent 58%);
+    filter: drop-shadow(0 -18px 30px rgba(45, 212, 191, 0.05));
+    opacity: 0.8;
+    animation: lp-home-terrain-drift 16s ease-in-out infinite alternate;
+}
+
+.lp-home-route {
+    position: absolute;
+    top: 16rem;
+    left: 50%;
+    width: min(30rem, 78vw);
+    height: 12rem;
+    transform: translateX(-50%) rotateX(67deg) rotateZ(-18deg) translateZ(2rem);
+    transform-origin: center;
+    border-top: 2px solid rgba(94, 234, 212, 0.72);
+    border-radius: 50%;
+    box-shadow: 0 -3px 18px rgba(45, 212, 191, 0.35), 0 -1px 5px rgba(255, 255, 255, 0.32);
+    animation: lp-home-route-pulse 4s ease-in-out infinite;
+}
+
+.lp-home-route::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 18%;
+    width: 33%;
+    height: 2px;
+    background: #f0fdfa;
+    box-shadow: 0 0 12px 2px rgba(240, 253, 250, 0.9);
+    animation: lp-home-route-signal 3.5s linear infinite;
+}
+
+.lp-home-route-node {
+    position: absolute;
+    display: block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border: 2px solid #ccfbf1;
+    border-radius: 50%;
+    background: var(--brand);
+    box-shadow: 0 0 0 0.35rem rgba(45, 212, 191, 0.13), 0 0 18px rgba(45, 212, 191, 0.8);
+    transform: translate(-50%, -50%);
+}
+
+.lp-home-route-node-start {
+    top: 0;
+    left: 9%;
+}
+
+.lp-home-route-node-mid {
+    top: 45%;
+    left: 52%;
+    animation: lp-home-node-pulse 2.8s ease-in-out infinite;
+}
+
+.lp-home-route-node-end {
+    top: 100%;
+    left: 91%;
+    animation: lp-home-node-pulse 2.8s 1.2s ease-in-out infinite;
+}
+
+.lp-home-skyline {
+    position: absolute;
+    bottom: 8rem;
+    width: 100%;
+    height: 12rem;
+    opacity: 0.28;
+    transform: perspective(700px) rotateX(62deg) translateZ(-7rem);
+    transform-origin: bottom;
+    background-repeat: repeat-x;
+    background-position: bottom;
+    background-size: 13rem 100%;
+    clip-path: polygon(0 100%, 0 56%, 5% 56%, 5% 35%, 11% 35%, 11% 66%, 17% 66%, 17% 22%, 24% 22%, 24% 51%, 30% 51%, 30% 40%, 37% 40%, 37% 72%, 43% 72%, 43% 31%, 49% 31%, 49% 58%, 55% 58%, 55% 18%, 63% 18%, 63% 49%, 70% 49%, 70% 28%, 77% 28%, 77% 63%, 85% 63%, 85% 36%, 92% 36%, 92% 54%, 100% 54%, 100% 100%);
+}
+
+.lp-home-skyline-back {
+    bottom: 13rem;
+    opacity: 0.16;
+    transform: perspective(700px) rotateX(62deg) translateZ(-14rem) scale(1.15);
+    background-color: rgba(125, 211, 252, 0.3);
+}
+
+.lp-home-skyline-front {
+    background-color: rgba(45, 212, 191, 0.32);
+}
+
+.lp-home-horizon {
+    position: absolute;
+    left: -20%;
+    right: -20%;
+    bottom: -8rem;
+    height: 23rem;
+    transform: rotateX(62deg) scale(1.35);
+    transform-origin: center bottom;
+    background-image: linear-gradient(rgba(45, 212, 191, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(45, 212, 191, 0.16) 1px, transparent 1px);
+    background-size: 4rem 4rem;
+    mask-image: linear-gradient(to top, black, transparent 82%);
+    animation: lp-home-grid 12s linear infinite;
+}
+
+.lp-home-orbit {
+    position: absolute;
+    top: 8rem;
+    left: 50%;
+    width: min(42rem, 90vw);
+    aspect-ratio: 1;
+    border: 1px solid rgba(45, 212, 191, 0.2);
+    border-radius: 50%;
+    transform: translateX(-50%) rotateX(68deg) rotateZ(-14deg);
+    box-shadow: 0 0 40px rgba(45, 212, 191, 0.08), inset 0 0 40px rgba(45, 212, 191, 0.06);
+    animation: lp-home-orbit 18s linear infinite;
+}
+
+.lp-home-orbit-two {
+    width: min(29rem, 74vw);
+    top: 11rem;
+    border-color: rgba(125, 211, 252, 0.18);
+    transform: translateX(-50%) rotateX(68deg) rotateZ(58deg);
+    animation-duration: 24s;
+    animation-direction: reverse;
+}
+
+.lp-home-scanline {
+    position: absolute;
+    top: 9rem;
+    left: 50%;
+    width: min(28rem, 76vw);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.65), transparent);
+    transform: translateX(-50%);
+    animation: lp-home-scan 5s ease-in-out infinite;
+}
+
+@keyframes lp-home-grid {
+    from {
+        background-position: 0 0;
+    }
+    to {
+        background-position: 0 4rem;
+    }
+}
+
+@keyframes lp-home-orbit {
+    from {
+        transform: translateX(-50%) rotateX(68deg) rotateZ(-14deg);
+    }
+    to {
+        transform: translateX(-50%) rotateX(68deg) rotateZ(346deg);
+    }
+}
+
+@keyframes lp-home-breathe {
+    0%,
+    100% {
+        opacity: 0.55;
+        transform: translateX(-50%) scale(0.92);
+    }
+    50% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1.08);
+    }
+}
+
+@keyframes lp-home-terrain-drift {
+    from {
+        transform: rotateX(63deg) rotateZ(-4deg) translate3d(-1rem, 0, -3rem);
+    }
+    to {
+        transform: rotateX(63deg) rotateZ(-4deg) translate3d(1rem, -0.5rem, -3rem);
+    }
+}
+
+@keyframes lp-home-route-pulse {
+    0%,
+    100% {
+        opacity: 0.68;
+        filter: brightness(0.9);
+    }
+    50% {
+        opacity: 1;
+        filter: brightness(1.35);
+    }
+}
+
+@keyframes lp-home-route-signal {
+    from {
+        transform: translateX(-120%);
+        opacity: 0;
+    }
+    20%,
+    70% {
+        opacity: 1;
+    }
+    to {
+        transform: translateX(280%);
+        opacity: 0;
+    }
+}
+
+@keyframes lp-home-node-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0.35rem rgba(45, 212, 191, 0.13), 0 0 18px rgba(45, 212, 191, 0.8);
+    }
+    50% {
+        box-shadow: 0 0 0 0.75rem rgba(45, 212, 191, 0), 0 0 26px rgba(45, 212, 191, 1);
+    }
+}
+
+@keyframes lp-home-scan {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translateX(-50%) scaleX(0.5);
+    }
+    45%,
+    55% {
+        opacity: 1;
+        transform: translateX(-50%) scaleX(1);
+    }
+}
+
+.lp-page-intro {
+    position: relative;
+    padding: 1.25rem 0 0.5rem;
+}
+
+.lp-page-intro::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3rem;
+    height: 0.2rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--brand), transparent);
+}
+
+.lp-form-surface {
+    position: relative;
+    overflow: hidden;
+}
+
+.lp-form-surface::before {
+    content: "";
+    position: absolute;
+    top: -8rem;
+    right: -5rem;
+    width: 16rem;
+    height: 16rem;
+    border-radius: 999px;
+    background: var(--brand-glow);
+    filter: blur(34px);
+    pointer-events: none;
+}
+
+.lp-stagger>* {
+    animation: lp-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lp-stagger>*:nth-child(2) {
+    animation-delay: 70ms;
+}
+
+.lp-stagger>*:nth-child(3) {
+    animation-delay: 140ms;
+}
+
+.lp-stagger>*:nth-child(4) {
+    animation-delay: 210ms;
+}
+
+.lp-header {
+    border-bottom-color: var(--hairline);
+    background: color-mix(in srgb, var(--background) 76%, transparent);
+}
+
+html[data-theme="light"] .lp-ambient {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 28rem), var(--background);
+}
+
+html[data-theme="light"] .lp-ambient::after {
+    opacity: 0.42;
+    background-image: linear-gradient(rgba(15, 118, 110, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 118, 110, 0.045) 1px, transparent 1px);
+}
+
+html[data-theme="light"] .lp-card {
+    box-shadow: 0 18px 50px rgba(23, 33, 31, 0.08);
+}
+
+html[data-theme="light"] .lp-card-interactive:hover {
+    box-shadow: 0 22px 55px rgba(23, 33, 31, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-stagger>* {
+        animation: none;
+    }
+    .lp-home-horizon,
+    .lp-home-orbit,
+    .lp-home-terrain,
+    .lp-home-route,
+    .lp-home-route::after,
+    .lp-home-route-node,
+    .lp-home-scene::before,
+    .lp-home-scanline {
+        animation: none;
+    }
+}

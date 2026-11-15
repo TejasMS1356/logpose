@@ -4,7 +4,7 @@
 
 Built by **Straw Hats**.
 
-Navigation apps optimise for getting you there. **LOG POSE adds a safety
+Navigation applications optimise for getting you there. **LOG POSE adds a safety
 intelligence layer** so you can choose _how_ you get there — comparing real
 walking routes in Bengaluru using mapped street lighting, nearby activity,
 pedestrian infrastructure, emergency access, and a **physically verified Safe
